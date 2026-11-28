@@ -9,7 +9,9 @@ import com.travel.tour.dto.CreateScheduleRequest;
 import com.travel.tour.dto.CreateTourRequest;
 import com.travel.tour.dto.TourSearchCriteria;
 import com.travel.tour.dto.UpdateTourRequest;
+import com.travel.tour.dto.UpdateScheduleStopsRequest;
 import com.travel.tour.entity.DestinationEntity;
+import com.travel.tour.entity.HotelEntity;
 import com.travel.tour.entity.OutboxEventEntity;
 import com.travel.tour.entity.TourEntity;
 import com.travel.tour.entity.TourImageEntity;
@@ -17,6 +19,7 @@ import com.travel.tour.entity.TourScheduleEntity;
 import com.travel.tour.mapper.TourMapper;
 import com.travel.tour.mapper.TourScheduleMapper;
 import com.travel.tour.repository.DestinationRepository;
+import com.travel.tour.repository.HotelRepository;
 import com.travel.tour.repository.OutboxEventRepository;
 import com.travel.tour.repository.TourRepository;
 import com.travel.tour.repository.TourScheduleRepository;
@@ -50,6 +53,7 @@ public class TourServiceImpl implements TourService {
     private final TourRepository tourRepository;
     private final TourScheduleRepository tourScheduleRepository;
     private final DestinationRepository destinationRepository;
+    private final HotelRepository hotelRepository;
     private final OutboxEventRepository outboxEventRepository;
     private final TourMapper tourMapper;
     private final TourScheduleMapper tourScheduleMapper;
@@ -76,6 +80,15 @@ public class TourServiceImpl implements TourService {
         }
         if (request.duration() != null) {
             tour.setDuration(request.duration());
+        }
+        if (request.hotelId() != null) {
+            HotelEntity hotel = hotelRepository.findById(request.hotelId())
+                    .orElseThrow(() -> BusinessException.of(ErrorCode.NOT_FOUND,
+                            "Không tìm thấy khách sạn: " + request.hotelId()));
+            if (!Boolean.TRUE.equals(hotel.getActive())) {
+                throw BusinessException.of(ErrorCode.BAD_REQUEST, "Không thể gắn khách sạn đã ngừng hoạt động");
+            }
+            tour.setHotel(hotel);
         }
 
         // Gắn quan hệ 2 chiều giữa Tour và Itineraries
@@ -264,6 +277,49 @@ public class TourServiceImpl implements TourService {
                 .orElseThrow(() -> BusinessException.of(ErrorCode.TOUR_SCHEDULE_NOT_FOUND,
                         "Không tìm thấy lịch khởi hành ID: " + scheduleId));
         return tourScheduleMapper.toVm(schedule);
+    }
+
+    @Override
+    @Transactional
+    public TourDetailVm assignHotel(UUID tourId, UUID hotelId) {
+        TourEntity tour = tourRepository.findById(tourId)
+                .orElseThrow(() -> BusinessException.of(ErrorCode.TOUR_NOT_FOUND, "Không tìm thấy Tour với ID: " + tourId));
+        if (hotelId == null) {
+            tour.setHotel(null);
+        } else {
+            HotelEntity hotel = hotelRepository.findById(hotelId)
+                    .orElseThrow(() -> BusinessException.of(ErrorCode.NOT_FOUND, "Không tìm thấy khách sạn: " + hotelId));
+            if (!Boolean.TRUE.equals(hotel.getActive())) {
+                throw BusinessException.of(ErrorCode.BAD_REQUEST, "Không thể gắn khách sạn đã ngừng hoạt động");
+            }
+            tour.setHotel(hotel);
+        }
+
+        TourEntity savedTour = tourRepository.save(tour);
+        savedTour.getSchedules().size();
+        savedTour.getItineraries().size();
+        savedTour.getDestinations().size();
+        savedTour.getImages().size();
+        saveOutboxEvent("TourUpdatedEvent", savedTour.getId().toString(), tourMapper.toTourDetailVm(savedTour));
+        return tourMapper.toTourDetailVm(savedTour);
+    }
+
+    @Override
+    @Transactional
+    public TourScheduleVm updateScheduleStops(UUID scheduleId, UpdateScheduleStopsRequest request) {
+        TourScheduleEntity schedule = tourScheduleRepository.findById(scheduleId)
+                .orElseThrow(() -> BusinessException.of(ErrorCode.TOUR_SCHEDULE_NOT_FOUND,
+                        "Không tìm thấy lịch khởi hành ID: " + scheduleId));
+        schedule.setPickupName(request.pickupName().trim());
+        schedule.setPickupAddress(request.pickupAddress().trim());
+        schedule.setPickupTime(request.pickupTime());
+        schedule.setDropoffName(request.dropoffName().trim());
+        schedule.setDropoffAddress(request.dropoffAddress().trim());
+        schedule.setDropoffTime(request.dropoffTime());
+        schedule.setCustomerNote(request.customerNote());
+
+        TourScheduleEntity savedSchedule = tourScheduleRepository.save(schedule);
+        return tourScheduleMapper.toVm(savedSchedule);
     }
 
     @Override

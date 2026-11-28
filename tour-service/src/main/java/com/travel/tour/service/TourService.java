@@ -4,6 +4,7 @@ import com.travel.tour.dto.CreateScheduleRequest;
 import com.travel.tour.dto.CreateTourRequest;
 import com.travel.tour.dto.TourSearchCriteria;
 import com.travel.tour.dto.UpdateTourRequest;
+import com.travel.tour.dto.UpdateScheduleStopsRequest;
 import com.travel.tour.viewmodel.TourDetailVm;
 import com.travel.tour.viewmodel.TourScheduleVm;
 import com.travel.tour.viewmodel.TourVm;
@@ -26,6 +27,10 @@ public interface TourService {
     TourScheduleVm addSchedule(UUID tourId, CreateScheduleRequest request);
 
     TourScheduleVm getScheduleById(UUID scheduleId);
+
+    TourDetailVm assignHotel(UUID tourId, UUID hotelId);
+
+    TourScheduleVm updateScheduleStops(UUID scheduleId, UpdateScheduleStopsRequest request);
 
     Page<TourVm> searchTours(TourSearchCriteria criteria);
 }

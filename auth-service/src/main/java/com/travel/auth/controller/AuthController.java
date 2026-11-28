@@ -46,7 +46,7 @@ public class AuthController {
 
     @PostMapping("/google")
     public ApiResponse<AuthTokenVm> loginWithGoogle(@Valid @RequestBody com.travel.auth.dto.GoogleLoginRequest request) {
-        log.info("Received Google login request for email: {}", request.getEmail());
+        log.info("Received Google login request");
         AuthTokenVm tokenVm = authService.loginWithGoogle(request);
         return ApiResponse.ok(tokenVm, "Đăng nhập Google thành công");
     }

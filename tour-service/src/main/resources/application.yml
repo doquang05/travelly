@@ -30,3 +30,6 @@ spring:
       properties:
         spring.json.trusted.packages: "*"
 
+security:
+  gateway-header-secret: ${TRUSTED_GATEWAY_SECRET:}
+

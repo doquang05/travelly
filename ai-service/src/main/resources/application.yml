@@ -44,6 +44,9 @@ spring:
       properties:
         spring.json.trusted.packages: "*"
 
+security:
+  gateway-header-secret: ${TRUSTED_GATEWAY_SECRET:}
+
   ai:
     retry:
       max-attempts: 1

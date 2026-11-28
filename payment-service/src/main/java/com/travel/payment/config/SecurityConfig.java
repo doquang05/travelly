@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.travel.common.core.dto.ApiResponse;
 import com.travel.common.core.exception.ErrorCode;
 import com.travel.common.security.filter.UserHeaderFilter;
+import org.springframework.beans.factory.annotation.Value;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -23,7 +24,10 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper objectMapper) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            ObjectMapper objectMapper,
+            @Value("${security.gateway-header-secret:}") String trustedGatewaySecret) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -35,7 +39,7 @@ public class SecurityConfig {
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(unauthorizedEntryPoint(objectMapper))
                 )
-                .addFilterBefore(new UserHeaderFilter(), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new UserHeaderFilter(trustedGatewaySecret), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

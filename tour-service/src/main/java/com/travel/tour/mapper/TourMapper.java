@@ -17,7 +17,7 @@ import java.util.Objects;
 @Mapper(
         componentModel = "spring",
         imports = {TourStatus.class},
-        uses = {DestinationMapper.class, ItineraryMapper.class, TourScheduleMapper.class, TourImageMapper.class}
+        uses = {DestinationMapper.class, ItineraryMapper.class, TourScheduleMapper.class, TourImageMapper.class, HotelMapper.class}
 )
 public interface TourMapper {
 
@@ -32,6 +32,8 @@ public interface TourMapper {
     @Mapping(target = "tourId", source = "id")
     @Mapping(target = "imageUrl", source = "tour", qualifiedByName = "resolveImageUrl")
     @Mapping(target = "duration", source = "duration")
+    @Mapping(target = "hotel", source = "hotel", qualifiedByName = "toActiveVm")
+    @Mapping(target = "schedules", source = "schedules", qualifiedByName = "toPublicVmList")
     TourDetailVm toTourDetailVm(TourEntity tour);
 
     @Mapping(target = "id", ignore = true)

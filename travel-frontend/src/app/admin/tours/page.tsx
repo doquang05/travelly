@@ -21,7 +21,7 @@ import {
   Star,
 } from "lucide-react";
 import { tourService } from "@/lib/services/tour-service";
-import { TourDetailVm, TourVm, DestinationVm, TourStatus, TourImageVm } from "@/lib/types";
+import { TourDetailVm, TourVm, DestinationVm, HotelVm, TourStatus, TourImageVm } from "@/lib/types";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/lib/toast-context";
@@ -30,6 +30,7 @@ export default function AdminToursPage() {
   const { notify } = useToast();
   const [tours, setTours] = useState<TourVm[]>([]);
   const [destinations, setDestinations] = useState<DestinationVm[]>([]);
+  const [hotels, setHotels] = useState<HotelVm[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingEditId, setLoadingEditId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -50,6 +51,7 @@ export default function AdminToursPage() {
     description: "",
     duration: "3 Ngày 2 Đêm",
     destinationId: "",
+    hotelId: "",
     imageUrl: "",
     status: "PUBLISHED" as TourStatus,
     day1Title: "Khám phá địa danh nổi tiếng",
@@ -63,6 +65,7 @@ export default function AdminToursPage() {
     description: "",
     duration: "3 Ngày 2 Đêm",
     destinationId: "",
+    hotelId: "",
     imageUrl: "",
     status: "PUBLISHED" as TourStatus,
     images: [] as TourImageVm[],
@@ -70,11 +73,18 @@ export default function AdminToursPage() {
 
   // New Schedule Form
   const [newSchForm, setNewSchForm] = useState({
-    departureTime: "2026-11-01T07:30",
-    arrivalTime: "2026-11-03T18:00",
+    departureTime: "",
+    arrivalTime: "",
     priceAdult: "4500000",
     priceChild: "3150000",
     totalSeats: "30",
+    pickupName: "",
+    pickupAddress: "",
+    pickupTime: "",
+    dropoffName: "",
+    dropoffAddress: "",
+    dropoffTime: "",
+    customerNote: "",
   });
 
   useEffect(() => {
@@ -84,12 +94,14 @@ export default function AdminToursPage() {
   async function loadData() {
     setLoading(true);
     try {
-      const [tourRes, destRes] = await Promise.all([
+      const [tourRes, destRes, hotelRes] = await Promise.all([
         tourService.search({ size: 100, allStatus: true } as any),
         tourService.listDestinations().catch(() => []),
+        tourService.listAdminHotels().catch(() => []),
       ]);
       setTours(tourRes.content || []);
       setDestinations(destRes || []);
+      setHotels(hotelRes || []);
     } catch (err: any) {
       notify("error", err.message || "Không thể tải danh sách tour");
     } finally {
@@ -227,6 +239,7 @@ export default function AdminToursPage() {
         title: newTourForm.title.trim(),
         description: newTourForm.description.trim(),
         duration: newTourForm.duration.trim(),
+        hotelId: newTourForm.hotelId || undefined,
         imageUrl: mainImageUrl,
         status: newTourForm.status,
         destinationIds: newTourForm.destinationId ? [newTourForm.destinationId] : [],
@@ -252,6 +265,7 @@ export default function AdminToursPage() {
         description: "",
         duration: "3 Ngày 2 Đêm",
         destinationId: "",
+        hotelId: "",
         imageUrl: "",
         status: "PUBLISHED",
         day1Title: "Khám phá địa danh nổi tiếng",
@@ -294,6 +308,7 @@ export default function AdminToursPage() {
         description: detail.description || "",
         duration: detail.duration || "3 Ngày 2 Đêm",
         destinationId: detail.destinations?.[0]?.id || "",
+        hotelId: detail.hotel?.id || "",
         imageUrl: detail.imageUrl || initialImages[0]?.imageUrl || "",
         status: (detail.status as TourStatus) || "PUBLISHED",
         images: initialImages,
@@ -327,6 +342,9 @@ export default function AdminToursPage() {
           isPrimary: Boolean(img.isPrimary || (idx === 0 && !editTourForm.images.some((i) => i.isPrimary))),
         })),
       });
+      if ((showEditModal.hotel?.id || "") !== editTourForm.hotelId) {
+        await tourService.assignHotel(showEditModal.tourId, editTourForm.hotelId || null);
+      }
       notify("success", `Cập nhật Tour "${editTourForm.title}" thành công!`);
       setShowEditModal(null);
       loadData();
@@ -363,6 +381,13 @@ export default function AdminToursPage() {
         priceAdult: Number(newSchForm.priceAdult),
         priceChild: Number(newSchForm.priceChild),
         totalSeats: Number(newSchForm.totalSeats),
+        pickupName: newSchForm.pickupName.trim(),
+        pickupAddress: newSchForm.pickupAddress.trim(),
+        pickupTime: newSchForm.pickupTime,
+        dropoffName: newSchForm.dropoffName.trim(),
+        dropoffAddress: newSchForm.dropoffAddress.trim(),
+        dropoffTime: newSchForm.dropoffTime,
+        customerNote: newSchForm.customerNote.trim(),
       });
       notify("success", "Đã thêm lịch khởi hành thành công!");
       setShowScheduleModal(null);
@@ -676,17 +701,30 @@ export default function AdminToursPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="font-bold text-slate-700 block mb-1">Trạng Thái Khởi Tạo</label>
+                  <label className="font-bold text-slate-700 block mb-1">Khách Sạn Chính (không bắt buộc)</label>
                   <select
-                    value={newTourForm.status}
-                    onChange={(e) => setNewTourForm({ ...newTourForm, status: e.target.value as TourStatus })}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-teal-500 font-bold cursor-pointer"
+                    value={newTourForm.hotelId}
+                    onChange={(e) => setNewTourForm({ ...newTourForm, hotelId: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-teal-500 font-medium cursor-pointer"
                   >
-                    <option value="PUBLISHED">PUBLISHED - Đang mở bán</option>
-                    <option value="DRAFT">DRAFT - Lưu nháp (Ẩn)</option>
-                    <option value="ARCHIVED">ARCHIVED - Dừng mở bán</option>
+                    <option value="">-- Chưa gắn khách sạn --</option>
+                    {hotels.filter((hotel) => hotel.active).map((hotel) => (
+                      <option key={hotel.id} value={hotel.id}>{hotel.name} ({hotel.starRating} sao)</option>
+                    ))}
                   </select>
                 </div>
+              </div>
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Trạng Thái Khởi Tạo</label>
+                <select
+                  value={newTourForm.status}
+                  onChange={(e) => setNewTourForm({ ...newTourForm, status: e.target.value as TourStatus })}
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-teal-500 font-bold cursor-pointer"
+                >
+                  <option value="PUBLISHED">PUBLISHED - Đang mở bán</option>
+                  <option value="DRAFT">DRAFT - Lưu nháp (Ẩn)</option>
+                  <option value="ARCHIVED">ARCHIVED - Dừng mở bán</option>
+                </select>
               </div>
 
               <div className="space-y-2 p-3 bg-slate-50 rounded-2xl border border-slate-200/80">
@@ -889,6 +927,20 @@ export default function AdminToursPage() {
                     <option key={d.id} value={d.id}>
                       {d.city} ({d.name})
                     </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="font-bold text-slate-700 block mb-1">Khách Sạn Chính (không bắt buộc)</label>
+                <select
+                  value={editTourForm.hotelId}
+                  onChange={(e) => setEditTourForm({ ...editTourForm, hotelId: e.target.value })}
+                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-teal-500 font-medium cursor-pointer"
+                >
+                  <option value="">-- Chưa gắn khách sạn --</option>
+                  {hotels.filter((hotel) => hotel.active || hotel.id === editTourForm.hotelId).map((hotel) => (
+                    <option key={hotel.id} value={hotel.id}>{hotel.name} ({hotel.starRating} sao)</option>
                   ))}
                 </select>
               </div>
@@ -1124,6 +1176,30 @@ export default function AdminToursPage() {
                   onChange={(e) => setNewSchForm({ ...newSchForm, totalSeats: e.target.value })}
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-teal-500 font-bold"
                 />
+              </div>
+
+              <div className="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
+                <label className="font-bold text-slate-700">Tên điểm đón
+                  <input required value={newSchForm.pickupName} onChange={(e) => setNewSchForm({ ...newSchForm, pickupName: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-normal" />
+                </label>
+                <label className="font-bold text-slate-700">Giờ đón
+                  <input required type="time" value={newSchForm.pickupTime} onChange={(e) => setNewSchForm({ ...newSchForm, pickupTime: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-normal" />
+                </label>
+                <label className="font-bold text-slate-700 sm:col-span-2">Địa chỉ đón
+                  <input required value={newSchForm.pickupAddress} onChange={(e) => setNewSchForm({ ...newSchForm, pickupAddress: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-normal" />
+                </label>
+                <label className="font-bold text-slate-700">Tên điểm trả
+                  <input required value={newSchForm.dropoffName} onChange={(e) => setNewSchForm({ ...newSchForm, dropoffName: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-normal" />
+                </label>
+                <label className="font-bold text-slate-700">Giờ trả dự kiến
+                  <input required type="time" value={newSchForm.dropoffTime} onChange={(e) => setNewSchForm({ ...newSchForm, dropoffTime: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-normal" />
+                </label>
+                <label className="font-bold text-slate-700 sm:col-span-2">Địa chỉ trả
+                  <input required value={newSchForm.dropoffAddress} onChange={(e) => setNewSchForm({ ...newSchForm, dropoffAddress: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-normal" />
+                </label>
+                <label className="font-bold text-slate-700 sm:col-span-2">Ghi chú cho khách
+                  <textarea rows={2} value={newSchForm.customerNote} onChange={(e) => setNewSchForm({ ...newSchForm, customerNote: e.target.value })} className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 font-normal" />
+                </label>
               </div>
 
               <div className="pt-4 border-t border-slate-100 flex gap-3">

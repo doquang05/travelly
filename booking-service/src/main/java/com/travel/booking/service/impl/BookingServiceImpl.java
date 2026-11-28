@@ -7,6 +7,7 @@ import com.travel.booking.client.dto.TourScheduleResponse;
 import com.travel.booking.constant.BookingStatus;
 import com.travel.booking.constant.OutboxStatus;
 import com.travel.booking.constant.PassengerType;
+import com.travel.booking.dto.BookingTripSnapshot;
 import com.travel.booking.dto.CancelBookingRequest;
 import com.travel.booking.dto.CreateBookingRequest;
 import com.travel.booking.dto.PassengerRequest;
@@ -66,6 +67,7 @@ public class BookingServiceImpl implements BookingService {
                 .tourScheduleId(request.tourScheduleId())
                 .totalAmount(totalAmount)
                 .status(BookingStatus.PENDING)
+                .tripSnapshot(toTripSnapshot(scheduleInfo))
                 .build();
 
         for (PassengerRequest passengerReq : request.passengers()) {
@@ -137,6 +139,47 @@ public class BookingServiceImpl implements BookingService {
             total = total.add(calculatePassengerPrice(passenger.passengerType(), scheduleInfo));
         }
         return total;
+    }
+
+    private BookingTripSnapshot toTripSnapshot(TourScheduleResponse scheduleInfo) {
+        TourScheduleResponse.TourTripSnapshotResponse tour = scheduleInfo.tripSnapshot();
+        if (tour == null) {
+            return null;
+        }
+
+        var itineraries = tour.itineraries() == null ? null : tour.itineraries().stream()
+                .map(item -> new BookingTripSnapshot.ItinerarySnapshot(
+                        item.id(), item.dayNumber(), item.title(), item.content()))
+                .toList();
+        var hotelResponse = tour.hotel();
+        var hotel = hotelResponse == null ? null : new BookingTripSnapshot.HotelSnapshot(
+                hotelResponse.id(),
+                hotelResponse.name(),
+                hotelResponse.address(),
+                hotelResponse.starRating(),
+                hotelResponse.phoneNumber(),
+                hotelResponse.description(),
+                hotelResponse.images(),
+                hotelResponse.amenities());
+
+        return new BookingTripSnapshot(
+                tour.tourId(),
+                tour.code(),
+                tour.title(),
+                tour.description(),
+                tour.duration(),
+                tour.imageUrl(),
+                itineraries,
+                hotel,
+                scheduleInfo.departureTime(),
+                scheduleInfo.arrivalTime(),
+                scheduleInfo.pickupName(),
+                scheduleInfo.pickupAddress(),
+                scheduleInfo.pickupTime(),
+                scheduleInfo.dropoffName(),
+                scheduleInfo.dropoffAddress(),
+                scheduleInfo.dropoffTime(),
+                scheduleInfo.customerNote());
     }
 
     @Override

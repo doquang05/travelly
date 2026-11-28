@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Compass, ShieldCheck, CreditCard, Sparkles, PhoneCall, Mail } from "lucide-react";
+import { Compass, CreditCard, Sparkles, PhoneCall, Mail } from "lucide-react";
 
 export function Footer() {
   return (
@@ -28,6 +28,7 @@ export function Footer() {
             <li><Link href="/tours" className="hover:text-[#E2603F] transition-colors">Danh mục Tour toàn quốc</Link></li>
             <li><Link href="/ai-assistant" className="hover:text-[#E2603F] transition-colors">Gợi ý lịch trình thông minh</Link></li>
             <li><Link href="/account/bookings" className="hover:text-[#E2603F] transition-colors">Quản lý Đơn đặt tour</Link></li>
+            <li><Link href="/account/my-trips" className="hover:text-[#E2603F] transition-colors">Hành trình & chia sẻ vị trí</Link></li>
             <li><Link href="/guide" className="hover:text-[#E2603F] transition-colors">Cổng Hướng Dẫn Viên</Link></li>
           </ul>
         </div>

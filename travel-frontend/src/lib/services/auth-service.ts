@@ -21,7 +21,7 @@ export const authService = {
       apiClient.post<ApiResponse<UserVm>>("/api/v1/auth/register", payload)
     ),
 
-  loginWithGoogle: (payload: { email: string; fullName: string; avatarUrl?: string }): Promise<AuthTokenVm> =>
+  loginWithGoogle: (payload: { idToken: string }): Promise<AuthTokenVm> =>
     unwrap<AuthTokenVm>(
       apiClient.post<ApiResponse<AuthTokenVm>>("/api/v1/auth/google", payload)
     ),

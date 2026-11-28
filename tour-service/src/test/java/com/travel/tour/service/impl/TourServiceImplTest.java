@@ -7,11 +7,13 @@ import com.travel.tour.constant.TourStatus;
 import com.travel.tour.dto.CreateScheduleRequest;
 import com.travel.tour.dto.CreateTourRequest;
 import com.travel.tour.entity.OutboxEventEntity;
+import com.travel.tour.entity.HotelEntity;
 import com.travel.tour.entity.TourEntity;
 import com.travel.tour.entity.TourScheduleEntity;
 import com.travel.tour.mapper.TourMapper;
 import com.travel.tour.mapper.TourScheduleMapper;
 import com.travel.tour.repository.DestinationRepository;
+import com.travel.tour.repository.HotelRepository;
 import com.travel.tour.repository.OutboxEventRepository;
 import com.travel.tour.repository.TourRepository;
 import com.travel.tour.repository.TourScheduleRepository;
@@ -46,6 +48,8 @@ class TourServiceImplTest {
     private TourScheduleRepository tourScheduleRepository;
     @Mock
     private DestinationRepository destinationRepository;
+    @Mock
+    private HotelRepository hotelRepository;
     @Mock
     private OutboxEventRepository outboxEventRepository;
     @Mock
@@ -104,7 +108,6 @@ class TourServiceImplTest {
         when(tourRepository.existsByCode("TOUR-SAPA-01")).thenReturn(false);
         when(tourMapper.toEntity(request)).thenReturn(tourEntity);
         when(tourRepository.save(any(TourEntity.class))).thenReturn(tourEntity);
-        when(tourMapper.toTourVm(tourEntity)).thenReturn(tourVm);
         when(objectMapper.writeValueAsString(any())).thenReturn("{}");
         when(tourMapper.toTourDetailVm(tourEntity)).thenReturn(tourDetailVm);
 
@@ -200,8 +203,8 @@ class TourServiceImplTest {
         when(tourScheduleMapper.toEntity(scheduleReq)).thenReturn(scheduleEntity);
         when(tourScheduleRepository.save(any(TourScheduleEntity.class))).thenReturn(scheduleEntity);
         when(tourScheduleMapper.toVm(scheduleEntity)).thenReturn(scheduleVm);
-        when(tourMapper.toTourVm(tourEntity)).thenReturn(tourVm);
         when(objectMapper.writeValueAsString(any())).thenReturn("{}");
+        when(tourMapper.toTourDetailVm(tourEntity)).thenReturn(tourDetailVm);
 
         // When
         TourScheduleVm result = tourService.addSchedule(tourId, scheduleReq);
@@ -211,5 +214,60 @@ class TourServiceImplTest {
         assertThat(result.totalSeats()).isEqualTo(20);
         verify(tourScheduleRepository, times(1)).save(any(TourScheduleEntity.class));
         verify(outboxEventRepository, times(1)).save(any(OutboxEventEntity.class));
+    }
+
+    @Test
+    @DisplayName("updateScheduleStops - Chỉ cập nhật điểm đón/trả, giữ nguyên giá và số chỗ")
+    void updateScheduleStops_PreservesPriceAndSeats() {
+        UUID scheduleId = UUID.randomUUID();
+        TourScheduleEntity schedule = TourScheduleEntity.builder()
+                .id(scheduleId)
+                .priceAdult(BigDecimal.valueOf(5000000))
+                .priceChild(BigDecimal.valueOf(2500000))
+                .totalSeats(20)
+                .availableSeats(12)
+                .build();
+        var request = new com.travel.tour.dto.UpdateScheduleStopsRequest(
+                "Bến xe A", "Địa chỉ A", java.time.LocalTime.of(7, 30),
+                "Bến xe B", "Địa chỉ B", java.time.LocalTime.of(18, 0), "Có mặt trước 15 phút"
+        );
+        TourScheduleVm expected = TourScheduleVm.builder()
+                .id(scheduleId)
+                .priceAdult(schedule.getPriceAdult())
+                .priceChild(schedule.getPriceChild())
+                .totalSeats(schedule.getTotalSeats())
+                .availableSeats(schedule.getAvailableSeats())
+                .build();
+
+        when(tourScheduleRepository.findById(scheduleId)).thenReturn(Optional.of(schedule));
+        when(tourScheduleRepository.save(schedule)).thenReturn(schedule);
+        when(tourScheduleMapper.toVm(schedule)).thenReturn(expected);
+
+        TourScheduleVm result = tourService.updateScheduleStops(scheduleId, request);
+
+        assertThat(result).isSameAs(expected);
+        assertThat(schedule.getPickupName()).isEqualTo("Bến xe A");
+        assertThat(schedule.getDropoffTime()).isEqualTo(java.time.LocalTime.of(18, 0));
+        assertThat(schedule.getPriceAdult()).isEqualByComparingTo("5000000");
+        assertThat(schedule.getAvailableSeats()).isEqualTo(12);
+    }
+
+    @Test
+    @DisplayName("assignHotel - Gắn khách sạn đã tồn tại vào tour mà không tạo khách sạn mới")
+    void assignHotel_UsesExistingHotel() throws Exception {
+        UUID hotelId = UUID.randomUUID();
+        HotelEntity hotel = HotelEntity.builder().id(hotelId).name("Khách sạn Sapa").active(true).build();
+        when(tourRepository.findById(tourId)).thenReturn(Optional.of(tourEntity));
+        when(hotelRepository.findById(hotelId)).thenReturn(Optional.of(hotel));
+        when(tourRepository.save(tourEntity)).thenReturn(tourEntity);
+        when(tourMapper.toTourDetailVm(tourEntity)).thenReturn(tourDetailVm);
+        when(objectMapper.writeValueAsString(any())).thenReturn("{}");
+
+        TourDetailVm result = tourService.assignHotel(tourId, hotelId);
+
+        assertThat(result).isSameAs(tourDetailVm);
+        assertThat(tourEntity.getHotel()).isSameAs(hotel);
+        verify(hotelRepository, never()).save(any());
+        verify(outboxEventRepository).save(any(OutboxEventEntity.class));
     }
 }

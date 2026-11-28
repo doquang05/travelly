@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Map, Ticket, Users, MapPin, ShieldCheck } from "lucide-react";
+import { LayoutDashboard, Map, Ticket, Users, MapPin, ShieldCheck, Hotel } from "lucide-react";
 
 const NAV = [
   { href: "/admin", label: "Tổng quan", icon: LayoutDashboard },
   { href: "/admin/tours", label: "Tour & Lịch trình", icon: Map },
   { href: "/admin/destinations", label: "Điểm đến", icon: MapPin },
+  { href: "/admin/hotels", label: "Khách sạn", icon: Hotel },
   { href: "/admin/bookings", label: "Đơn đặt tour", icon: Ticket },
   { href: "/admin/users", label: "Người dùng", icon: Users },
 ];

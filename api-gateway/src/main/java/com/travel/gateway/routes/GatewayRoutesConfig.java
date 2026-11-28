@@ -29,7 +29,7 @@ public class GatewayRoutesConfig {
         return builder.routes()
                 .route("auth-service", r -> r.path("/api/v1/auth/**")
                         .uri(authServiceUrl))
-                .route("tour-service", r -> r.path("/api/v1/tours/**", "/api/v1/destinations/**", "/api/v1/schedules/**")
+                .route("tour-service", r -> r.path("/api/v1/tours/**", "/api/v1/destinations/**", "/api/v1/schedules/**", "/api/v1/hotels/**")
                         .uri(tourServiceUrl))
                 .route("booking-service", r -> r.path("/api/v1/bookings/**")
                         .uri(bookingServiceUrl))

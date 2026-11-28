@@ -39,6 +39,10 @@ public class TourEntity {
     @Column(name = "duration", length = 100)
     private String duration;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "hotel_id")
+    private HotelEntity hotel;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
     @Builder.Default

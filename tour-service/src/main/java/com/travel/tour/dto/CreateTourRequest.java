@@ -37,6 +37,8 @@ public record CreateTourRequest(
 
         Set<UUID> destinationIds,
 
-        List<TourImageRequest> images
+        List<TourImageRequest> images,
+
+        UUID hotelId
 ) {
 }

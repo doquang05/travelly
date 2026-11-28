@@ -183,6 +183,13 @@ services:
       - BOOKING_SERVICE_URL=http://booking-service:8083
       - PAYMENT_SERVICE_URL=http://payment-service:8084
       - AI_SERVICE_URL=http://ai-service:8085
+      - JWT_SIGNING_SECRET=${JWT_SIGNING_SECRET:-}
+      - JWT_ISSUER=${JWT_ISSUER:-travel-management}
+      - JWT_AUDIENCE=${JWT_AUDIENCE:-travel-api}
+      - TRUSTED_GATEWAY_SECRET=${TRUSTED_GATEWAY_SECRET:-}
+      - KEYCLOAK_ISSUER_URI=${KEYCLOAK_ISSUER_URI:-http://localhost:8080/realms/travel-realm}
+      - KEYCLOAK_JWK_SET_URI=${KEYCLOAK_JWK_SET_URI:-http://localhost:8080/realms/travel-realm/protocol/openid-connect/certs}
+      - KEYCLOAK_CLIENT_ID=${KEYCLOAK_CLIENT_ID:-travel-client}
     networks:
       - travel-network
     depends_on:
@@ -212,6 +219,11 @@ services:
       - SPRING_REDIS_HOST=travel-redis
       - SPRING_REDIS_PORT=6379
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=travel-kafka:9092
+      - JWT_SIGNING_SECRET=${JWT_SIGNING_SECRET:-}
+      - JWT_ISSUER=${JWT_ISSUER:-travel-management}
+      - JWT_AUDIENCE=${JWT_AUDIENCE:-travel-api}
+      - TRUSTED_GATEWAY_SECRET=${TRUSTED_GATEWAY_SECRET:-}
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
     networks:
       - travel-network
     depends_on:
@@ -241,6 +253,7 @@ services:
       - SPRING_REDIS_HOST=travel-redis
       - SPRING_REDIS_PORT=6379
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=travel-kafka:9092
+      - TRUSTED_GATEWAY_SECRET=${TRUSTED_GATEWAY_SECRET:-}
     networks:
       - travel-network
     depends_on:
@@ -270,6 +283,7 @@ services:
       - SPRING_REDIS_HOST=travel-redis
       - SPRING_REDIS_PORT=6379
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=travel-kafka:9092
+      - TRUSTED_GATEWAY_SECRET=${TRUSTED_GATEWAY_SECRET:-}
     networks:
       - travel-network
     depends_on:
@@ -299,6 +313,7 @@ services:
       - SPRING_REDIS_HOST=travel-redis
       - SPRING_REDIS_PORT=6379
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=travel-kafka:9092
+      - TRUSTED_GATEWAY_SECRET=${TRUSTED_GATEWAY_SECRET:-}
     networks:
       - travel-network
     depends_on:
@@ -329,6 +344,7 @@ services:
       - SPRING_REDIS_PORT=6379
       - SPRING_KAFKA_BOOTSTRAP_SERVERS=travel-kafka:9092
       - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - TRUSTED_GATEWAY_SECRET=${TRUSTED_GATEWAY_SECRET:-}
     networks:
       - travel-network
     depends_on:

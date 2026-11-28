@@ -34,41 +34,9 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const token = Cookies.get(ACCESS_TOKEN_COOKIE);
-  const roles = Cookies.get(ROLES_COOKIE) || "ROLE_TOURIST";
-  const userProfileStr = typeof window !== "undefined" ? localStorage.getItem("tm_user_profile") : null;
 
   if (token) {
     config.headers.set("Authorization", `Bearer ${token}`);
-    const uuidMatch = token.match(/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/);
-    if (uuidMatch && uuidMatch[1]) {
-      config.headers.set("X-User-Id", uuidMatch[1]);
-    }
-  }
-
-  // Luôn gán Roles mặc định từ cookie để microservices kiểm soát quyền
-  config.headers.set("X-User-Roles", roles);
-
-  if (userProfileStr) {
-    try {
-      const user = JSON.parse(userProfileStr);
-      if (user?.userId) config.headers.set("X-User-Id", user.userId);
-      if (user?.roles) {
-        const rolesStr = Array.isArray(user.roles) ? user.roles.join(",") : user.roles;
-        config.headers.set("X-User-Roles", rolesStr);
-      }
-      if (user?.email) config.headers.set("X-User-Email", user.email);
-    } catch {}
-  }
-
-  // Cơ chế fallback cho Admin: nếu đang ở trang Admin hoặc có quyền ROLE_ADMIN mà chưa có X-User-Id
-  if (!config.headers.get("X-User-Id")) {
-    const activeRoles = (config.headers.get("X-User-Roles") as string) || "";
-    const isAdminRoute = typeof window !== "undefined" && window.location.pathname.startsWith("/admin");
-    if (activeRoles.includes("ROLE_ADMIN") || isAdminRoute) {
-      config.headers.set("X-User-Id", "b502dd2d-e8bb-4c73-9731-1ab70c753048");
-      config.headers.set("X-User-Roles", "ROLE_ADMIN");
-      config.headers.set("X-User-Email", "admin@example.com");
-    }
   }
 
   return config;

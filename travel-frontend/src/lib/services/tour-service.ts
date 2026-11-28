@@ -5,6 +5,8 @@ import {
   CreateScheduleRequest,
   CreateTourRequest,
   DestinationVm,
+  HotelRequest,
+  HotelVm,
   PageResponse,
   TourDetailVm,
   TourScheduleVm,
@@ -12,6 +14,7 @@ import {
   TourVm,
   UpdateDestinationRequest,
   UpdateTourRequest,
+  UpdateScheduleStopsRequest,
 } from "../types";
 
 export const tourService = {
@@ -47,6 +50,41 @@ export const tourService = {
         payload
       )
     ),
+
+  updateScheduleStops: (scheduleId: string, payload: UpdateScheduleStopsRequest): Promise<TourScheduleVm> =>
+    unwrap<TourScheduleVm>(
+      apiClient.put<ApiResponse<TourScheduleVm>>(
+        `/api/v1/tours/schedules/${scheduleId}/stops`,
+        payload
+      )
+    ),
+
+  assignHotel: (tourId: string, hotelId: string | null): Promise<TourDetailVm> =>
+    unwrap<TourDetailVm>(
+      apiClient.put<ApiResponse<TourDetailVm>>(`/api/v1/tours/${tourId}/hotel`, { hotelId })
+    ),
+
+  listHotels: (keyword?: string): Promise<HotelVm[]> =>
+    unwrap<HotelVm[]>(
+      apiClient.get<ApiResponse<HotelVm[]>>("/api/v1/hotels", { params: { keyword } })
+    ),
+
+  listAdminHotels: (keyword?: string): Promise<HotelVm[]> =>
+    unwrap<HotelVm[]>(
+      apiClient.get<ApiResponse<HotelVm[]>>("/api/v1/hotels/admin", { params: { keyword } })
+    ),
+
+  getHotel: (id: string): Promise<HotelVm> =>
+    unwrap<HotelVm>(apiClient.get<ApiResponse<HotelVm>>(`/api/v1/hotels/${id}`)),
+
+  createHotel: (payload: HotelRequest): Promise<HotelVm> =>
+    unwrap<HotelVm>(apiClient.post<ApiResponse<HotelVm>>("/api/v1/hotels", payload)),
+
+  updateHotel: (id: string, payload: HotelRequest): Promise<HotelVm> =>
+    unwrap<HotelVm>(apiClient.put<ApiResponse<HotelVm>>(`/api/v1/hotels/${id}`, payload)),
+
+  deactivateHotel: (id: string): Promise<HotelVm> =>
+    unwrap<HotelVm>(apiClient.delete<ApiResponse<HotelVm>>(`/api/v1/hotels/${id}`)),
 
   listDestinations: (): Promise<DestinationVm[]> =>
     unwrap<DestinationVm[]>(

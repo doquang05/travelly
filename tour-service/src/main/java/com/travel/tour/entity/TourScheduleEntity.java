@@ -5,6 +5,7 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.time.LocalTime;
 import java.util.UUID;
 
 @Entity
@@ -41,6 +42,27 @@ public class TourScheduleEntity {
 
     @Column(name = "available_seats", nullable = false)
     private Integer availableSeats;
+
+    @Column(name = "pickup_name", length = 200)
+    private String pickupName;
+
+    @Column(name = "pickup_address", length = 500)
+    private String pickupAddress;
+
+    @Column(name = "pickup_time")
+    private LocalTime pickupTime;
+
+    @Column(name = "dropoff_name", length = 200)
+    private String dropoffName;
+
+    @Column(name = "dropoff_address", length = 500)
+    private String dropoffAddress;
+
+    @Column(name = "dropoff_time")
+    private LocalTime dropoffTime;
+
+    @Column(name = "customer_note", length = 1000)
+    private String customerNote;
 
     @Version
     @Column(name = "version", nullable = false)

@@ -42,6 +42,9 @@ spring:
       properties:
         spring.json.trusted.packages: "*"
 
+security:
+  gateway-header-secret: ${TRUSTED_GATEWAY_SECRET:}
+
 # 4. Cấu hình Cổng thanh toán VNPAY Sandbox
 payment:
   vnpay:

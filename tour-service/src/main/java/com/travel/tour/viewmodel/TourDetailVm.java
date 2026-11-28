@@ -22,6 +22,7 @@ public record TourDetailVm(
         Set<DestinationVm> destinations,
         String imageUrl,
         String duration,
-        List<TourImageVm> images
+        List<TourImageVm> images,
+        HotelVm hotel
 ) {
 }

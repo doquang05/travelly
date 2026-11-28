@@ -1,6 +1,7 @@
 package com.travel.booking.entity;
 
 import com.travel.booking.constant.BookingStatus;
+import com.travel.booking.dto.BookingTripSnapshot;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -34,6 +35,10 @@ public class Booking {
 
     @Column(name = "total_amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal totalAmount;
+
+    @Convert(converter = BookingTripSnapshotConverter.class)
+    @Column(name = "trip_snapshot", columnDefinition = "TEXT")
+    private BookingTripSnapshot tripSnapshot;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)

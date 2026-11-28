@@ -15,6 +15,8 @@ import com.travel.auth.repository.RoleRepository;
 import com.travel.auth.repository.UserProfileRepository;
 import com.travel.auth.repository.UserRepository;
 import com.travel.auth.service.AuthService;
+import com.travel.auth.service.GoogleIdTokenVerifier;
+import com.travel.auth.service.JwtTokenService;
 import com.travel.auth.service.KeycloakService;
 import com.travel.auth.viewmodel.AuthTokenVm;
 import com.travel.auth.viewmodel.UserProfileVm;
@@ -25,6 +27,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -43,6 +46,8 @@ public class AuthServiceImpl implements AuthService {
     private final UserProfileRepository userProfileRepository;
     private final RoleRepository roleRepository;
     private final KeycloakService keycloakService;
+    private final JwtTokenService jwtTokenService;
+    private final GoogleIdTokenVerifier googleIdTokenVerifier;
     private final UserMapper userMapper;
     private final com.travel.auth.service.EmailService emailService;
 
@@ -114,13 +119,7 @@ public class AuthServiceImpl implements AuthService {
 
             if (passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
                 log.info("Xác thực người dùng thành công qua local database: {}", request.getUsername());
-                String token = "jwt-access-token-" + user.getId() + "-" + System.currentTimeMillis();
-                return AuthTokenVm.builder()
-                        .accessToken(token)
-                        .refreshToken("jwt-refresh-token-" + user.getId())
-                        .tokenType("Bearer")
-                        .expiresIn(3600L)
-                        .build();
+                return jwtTokenService.issueFor(user);
             } else {
                 throw BusinessException.of(ErrorCode.AUTH_INVALID_CREDENTIALS, "Email hoặc mật khẩu không chính xác");
             }
@@ -137,7 +136,11 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public AuthTokenVm refreshToken(RefreshTokenRequest request) {
         log.info("Processing refresh token request");
-        return keycloakService.refreshToken(request.getRefreshToken());
+        try {
+            return jwtTokenService.refresh(request.getRefreshToken());
+        } catch (JwtException e) {
+            return keycloakService.refreshToken(request.getRefreshToken());
+        }
     }
 
     @Override
@@ -258,8 +261,9 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public AuthTokenVm loginWithGoogle(com.travel.auth.dto.GoogleLoginRequest request) {
-        log.info("Processing Google login for email: {}", request.getEmail());
-        String email = request.getEmail().trim().toLowerCase();
+        GoogleIdTokenVerifier.GoogleIdentity identity = googleIdTokenVerifier.verify(request.getIdToken());
+        String email = identity.email();
+        log.info("Processing verified Google login for email: {}", email);
 
         RoleEntity role = roleRepository.findByCode(RoleCode.ROLE_TOURIST)
                 .orElseGet(() -> roleRepository.save(RoleEntity.builder()
@@ -280,8 +284,8 @@ public class AuthServiceImpl implements AuthService {
 
             UserProfileEntity profile = UserProfileEntity.builder()
                     .user(newUser)
-                    .fullName(request.getFullName() != null && !request.getFullName().isBlank() ? request.getFullName() : email.split("@")[0])
-                    .avatarUrl(request.getAvatarUrl())
+                    .fullName(identity.fullName() != null && !identity.fullName().isBlank() ? identity.fullName() : email.split("@")[0])
+                    .avatarUrl(identity.avatarUrl())
                     .phoneNumber("0901234567")
                     .build();
 
@@ -289,15 +293,19 @@ public class AuthServiceImpl implements AuthService {
             return userRepository.save(newUser);
         });
 
+        if (user.getStatus() != AccountStatus.ACTIVE) {
+            throw BusinessException.badRequest("Tài khoản chưa được kích hoạt hoặc đang bị khóa.");
+        }
+
         // Đồng bộ avatar & tên mới nhất từ Google
         if (user.getProfile() != null) {
             boolean updated = false;
-            if (request.getAvatarUrl() != null && !request.getAvatarUrl().isBlank()) {
-                user.getProfile().setAvatarUrl(request.getAvatarUrl());
+            if (identity.avatarUrl() != null && !identity.avatarUrl().isBlank()) {
+                user.getProfile().setAvatarUrl(identity.avatarUrl());
                 updated = true;
             }
-            if (request.getFullName() != null && !request.getFullName().isBlank()) {
-                user.getProfile().setFullName(request.getFullName());
+            if (identity.fullName() != null && !identity.fullName().isBlank()) {
+                user.getProfile().setFullName(identity.fullName());
                 updated = true;
             }
             if (updated) {
@@ -305,13 +313,7 @@ public class AuthServiceImpl implements AuthService {
             }
         }
 
-        String token = "jwt-access-token-" + user.getId() + "-" + System.currentTimeMillis();
-        return AuthTokenVm.builder()
-                .accessToken(token)
-                .refreshToken("jwt-refresh-token-" + user.getId())
-                .tokenType("Bearer")
-                .expiresIn(3600L)
-                .build();
+        return jwtTokenService.issueFor(user);
     }
 
     private final java.util.concurrent.ConcurrentHashMap<String, OtpEntry> otpCache = new java.util.concurrent.ConcurrentHashMap<>();

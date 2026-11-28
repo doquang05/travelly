@@ -1,6 +1,7 @@
 package com.travel.booking.viewmodel;
 
 import com.travel.booking.constant.BookingStatus;
+import com.travel.booking.dto.BookingTripSnapshot;
 import lombok.Builder;
 
 import java.math.BigDecimal;
@@ -18,6 +19,21 @@ public record BookingDetailVm(
         BookingStatus status,
         List<BookingPassengerVm> passengers,
         OffsetDateTime createdAt,
-        OffsetDateTime updatedAt
+        OffsetDateTime updatedAt,
+        BookingTripSnapshot tripSnapshot
 ) {
+    public BookingDetailVm(
+            UUID bookingId,
+            String bookingCode,
+            UUID userId,
+            UUID tourScheduleId,
+            BigDecimal totalAmount,
+            BookingStatus status,
+            List<BookingPassengerVm> passengers,
+            OffsetDateTime createdAt,
+            OffsetDateTime updatedAt
+    ) {
+        this(bookingId, bookingCode, userId, tourScheduleId, totalAmount, status,
+                passengers, createdAt, updatedAt, null);
+    }
 }

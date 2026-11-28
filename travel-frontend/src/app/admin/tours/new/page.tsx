@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import { tourService } from "@/lib/services/tour-service";
-import { CreateItineraryRequest } from "@/lib/types";
+import { CreateItineraryRequest, HotelVm } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/lib/toast-context";
 import { ApiError } from "@/lib/api-client";
@@ -19,6 +19,24 @@ export default function NewTourPage() {
     { dayNumber: 1, title: "", content: "" },
   ]);
   const [saving, setSaving] = useState(false);
+  const [hotels, setHotels] = useState<HotelVm[]>([]);
+  const [hotelId, setHotelId] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve()
+      .then(() => tourService.listAdminHotels())
+      .then((items) => {
+        if (active) setHotels(items.filter((hotel) => hotel.active));
+      })
+      .catch((error: unknown) => {
+        if (error instanceof ApiError) notify("error", error.message);
+        else notify("error", "Không thể tải danh sách khách sạn.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [notify]);
 
   function updateItinerary(idx: number, patch: Partial<CreateItineraryRequest>) {
     setItineraries((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
@@ -36,7 +54,7 @@ export default function NewTourPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const tour = await tourService.create({ code, title, description, itineraries });
+      const tour = await tourService.create({ code, title, description, itineraries, hotelId: hotelId || undefined });
       notify("success", "Đã tạo tour mới.");
       router.push(`/admin/tours/${tour.tourId}`);
     } catch (err) {
@@ -85,6 +103,20 @@ export default function NewTourPage() {
             rows={4}
             className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:outline-none focus:border-teal"
           />
+        </div>
+
+        <div>
+          <label className="text-xs text-ink-soft mb-1 block">Khách sạn chính (không bắt buộc)</label>
+          <select
+            value={hotelId}
+            onChange={(event) => setHotelId(event.target.value)}
+            className="w-full rounded-lg border border-line px-3 py-2 text-sm focus:border-teal focus:outline-none"
+          >
+            <option value="">Chưa gắn khách sạn</option>
+            {hotels.map((hotel) => (
+              <option key={hotel.id} value={hotel.id}>{hotel.name} ({hotel.starRating} sao)</option>
+            ))}
+          </select>
         </div>
 
         <div>

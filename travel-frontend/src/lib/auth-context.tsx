@@ -24,7 +24,7 @@ interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: (payload: LoginRequest) => Promise<UserProfileVm>;
-  loginWithGoogle: (email: string, fullName: string, avatarUrl?: string) => Promise<UserProfileVm>;
+  loginWithGoogle: (idToken: string) => Promise<UserProfileVm>;
   register: (payload: RegisterRequest) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -93,13 +93,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loginWithGoogle = useCallback(
-    async (
-      email: string,
-      fullName: string,
-      avatarUrl?: string
-    ): Promise<UserProfileVm> => {
-      // 1. Gửi thông tin Google về Backend auth-service để lưu hoặc cập nhật vào database PostgreSQL thật
-      const tokens = await authService.loginWithGoogle({ email, fullName, avatarUrl });
+    async (idToken: string): Promise<UserProfileVm> => {
+      const tokens = await authService.loginWithGoogle({ idToken });
       Cookies.set(ACCESS_TOKEN_COOKIE, tokens.accessToken, { expires: 7 });
       Cookies.set(REFRESH_TOKEN_COOKIE, tokens.refreshToken, { expires: 7 });
 

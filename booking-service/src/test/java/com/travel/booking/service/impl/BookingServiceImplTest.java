@@ -6,6 +6,7 @@ import com.travel.booking.client.dto.TourScheduleResponse;
 import com.travel.booking.constant.BookingStatus;
 import com.travel.booking.constant.PassengerType;
 import com.travel.booking.dto.CancelBookingRequest;
+import com.travel.booking.dto.BookingTripSnapshot;
 import com.travel.booking.dto.CreateBookingRequest;
 import com.travel.booking.dto.PassengerRequest;
 import com.travel.booking.entity.Booking;
@@ -25,10 +26,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -98,7 +101,28 @@ class BookingServiceImplTest {
                 scheduleId,
                 new BigDecimal("5000000.00"),
                 new BigDecimal("3750000.00"),
-                20
+                20,
+                OffsetDateTime.parse("2026-09-10T08:00:00+07:00"),
+                OffsetDateTime.parse("2026-09-12T18:00:00+07:00"),
+                "Bến xe",
+                "Địa chỉ đón",
+                LocalTime.of(7, 30),
+                "Khách sạn",
+                "Địa chỉ trả",
+                LocalTime.of(18, 0),
+                "Có mặt trước giờ khởi hành",
+                new TourScheduleResponse.TourTripSnapshotResponse(
+                        UUID.randomUUID(),
+                        "TOUR-1",
+                        "Vịnh Hạ Long",
+                        "Mô tả tour",
+                        "3 ngày",
+                        null,
+                        List.of(new TourScheduleResponse.ItinerarySnapshotResponse(
+                                UUID.randomUUID(), 1, "Ngày 1", "Khởi hành")),
+                        new TourScheduleResponse.HotelSnapshotResponse(
+                                UUID.randomUUID(), "Khách sạn", "Hạ Long", 4, "0123456789",
+                                "Mô tả", List.of(), List.of("Wi-Fi")))
         );
 
         BookingVm bookingVm = new BookingVm(
@@ -113,7 +137,11 @@ class BookingServiceImplTest {
 
         when(tourServiceClient.getScheduleById(scheduleId)).thenReturn(scheduleResponse);
         when(bookingCodeGenerator.generateCode()).thenReturn("BK20260819-A1B2");
-        when(bookingRepository.save(any(Booking.class))).thenReturn(booking);
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(invocation -> {
+            Booking saved = invocation.getArgument(0);
+            saved.setId(bookingId);
+            return saved;
+        });
         when(objectMapper.writeValueAsString(any())).thenReturn("{}");
         when(outboxEventRepository.save(any(OutboxEventEntity.class))).thenReturn(new OutboxEventEntity());
         when(bookingMapper.toBookingVm(any(Booking.class))).thenReturn(bookingVm);
@@ -125,7 +153,11 @@ class BookingServiceImplTest {
         assertNotNull(result);
         assertEquals("BK20260819-A1B2", result.bookingCode());
         assertEquals(new BigDecimal("8750000.00"), result.totalAmount());
-        verify(bookingRepository, times(1)).save(any(Booking.class));
+        ArgumentCaptor<Booking> bookingCaptor = ArgumentCaptor.forClass(Booking.class);
+        verify(bookingRepository).save(bookingCaptor.capture());
+        assertEquals(new BigDecimal("8750000.00"), bookingCaptor.getValue().getTotalAmount());
+        assertEquals("Vịnh Hạ Long", bookingCaptor.getValue().getTripSnapshot().tourTitle());
+        assertEquals("Bến xe", bookingCaptor.getValue().getTripSnapshot().pickupName());
         verify(outboxEventRepository, times(1)).save(any(OutboxEventEntity.class));
     }
 

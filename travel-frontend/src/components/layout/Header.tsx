@@ -67,6 +67,13 @@ export function Header() {
             {isLoading ? null : isAuthenticated ? (
               <div className="flex items-center gap-3">
                 <Link
+                  href="/account/my-trips"
+                  className="flex items-center gap-1.5 text-xs bg-[#123A3A] hover:bg-[#1a4e4e] text-stone-200 px-3 py-1.5 rounded-lg border border-[#1f5252] transition-colors"
+                >
+                  <MapPin size={14} className="text-[#D4A24C]" /> Hành trình
+                </Link>
+
+                <Link
                   href="/account/bookings"
                   className="flex items-center gap-1.5 text-xs bg-[#123A3A] hover:bg-[#1a4e4e] text-stone-200 px-3 py-1.5 rounded-lg border border-[#1f5252] transition-colors"
                 >
@@ -136,9 +143,14 @@ export function Header() {
           <div className="pt-3 border-t border-[#123A3A] flex items-center justify-between">
             {isAuthenticated ? (
               <>
-                <Link href="/account/bookings" onClick={() => setOpen(false)} className="text-[#E2603F] font-medium">
-                  Đơn hàng của tôi
-                </Link>
+                <div className="flex flex-col gap-3">
+                  <Link href="/account/my-trips" onClick={() => setOpen(false)} className="text-[#D4A24C] font-medium">
+                    Hành trình của tôi
+                  </Link>
+                  <Link href="/account/bookings" onClick={() => setOpen(false)} className="text-[#E2603F] font-medium">
+                    Đơn hàng của tôi
+                  </Link>
+                </div>
                 <button onClick={logout} className="text-[#E2603F] font-medium">
                   Đăng xuất
                 </button>

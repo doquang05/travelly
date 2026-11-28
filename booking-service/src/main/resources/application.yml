@@ -29,3 +29,6 @@ spring:
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
         spring.json.trusted.packages: "*"
+
+security:
+  gateway-header-secret: ${TRUSTED_GATEWAY_SECRET:}

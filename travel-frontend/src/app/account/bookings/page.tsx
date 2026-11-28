@@ -4,23 +4,18 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Ticket,
-  ChevronRight,
-  Clock,
   UserCheck,
   XCircle,
   CreditCard,
-  AlertCircle,
   CalendarDays,
 } from "lucide-react";
 import { bookingService } from "@/lib/services/booking-service";
-import { useAuth } from "@/lib/auth-context";
 import { BookingDetailVm } from "@/lib/types";
 import { formatCurrency, formatDateTime } from "@/lib/format";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/lib/toast-context";
 
 export default function MyBookingsPage() {
-  const { user } = useAuth();
   const { notify } = useToast();
   const [bookings, setBookings] = useState<BookingDetailVm[] | null>(null);
   const [selectedBooking, setSelectedBooking] = useState<BookingDetailVm | null>(null);
@@ -31,10 +26,10 @@ export default function MyBookingsPage() {
 
   useEffect(() => {
     bookingService
-      .getMyBookings(user?.userId ?? "11111111-1111-1111-1111-111111111111", 0, 20)
+      .getMyBookings(0, 20)
       .then((res) => setBookings(res.content))
       .catch(() => setBookings([]));
-  }, [user]);
+  }, []);
 
   async function handleConfirmCancel() {
     if (!selectedBooking || !cancelReason.trim()) return;
@@ -48,8 +43,8 @@ export default function MyBookingsPage() {
       setShowCancelModal(false);
       setCancelReason("");
       notify("success", "Đã hủy đơn đặt tour thành công và hoàn trả số chỗ.");
-    } catch (err: any) {
-      notify("error", err.message || "Hủy đơn hàng thất bại.");
+    } catch (error) {
+      notify("error", error instanceof Error ? error.message : "Hủy đơn hàng thất bại.");
     } finally {
       setIsCancelling(false);
     }

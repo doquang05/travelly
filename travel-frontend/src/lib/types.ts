@@ -107,6 +107,59 @@ export interface TourScheduleVm {
   availableSeats: number;
   assignedGuideId?: string;
   assignedGuideName?: string;
+  pickupName?: string | null;
+  pickupAddress?: string | null;
+  pickupTime?: string | null;
+  dropoffName?: string | null;
+  dropoffAddress?: string | null;
+  dropoffTime?: string | null;
+  customerNote?: string | null;
+  tripSnapshot?: TourTripSnapshotVm | null;
+}
+
+export interface TourTripSnapshotVm {
+  tourId: string;
+  code: string;
+  title: string;
+  description?: string | null;
+  duration?: string | null;
+  imageUrl?: string | null;
+  itineraries?: ItineraryVm[] | null;
+  hotel?: HotelVm | null;
+}
+
+export interface HotelVm {
+  id: string;
+  name: string;
+  address: string;
+  starRating: number;
+  phoneNumber: string;
+  description?: string;
+  images: string[];
+  amenities: string[];
+  active: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface HotelRequest {
+  name: string;
+  address: string;
+  starRating: number;
+  phoneNumber: string;
+  description?: string;
+  images: string[];
+  amenities: string[];
+}
+
+export interface UpdateScheduleStopsRequest {
+  pickupName: string;
+  pickupAddress: string;
+  pickupTime: string;
+  dropoffName: string;
+  dropoffAddress: string;
+  dropoffTime: string;
+  customerNote?: string;
 }
 
 export interface TourVm {
@@ -151,6 +204,7 @@ export interface TourDetailVm {
   duration?: string;
   includedServices?: string[];
   excludedServices?: string[];
+  hotel?: HotelVm | null;
 }
 
 export interface TourSearchCriteria {
@@ -180,6 +234,7 @@ export interface CreateTourRequest {
   duration?: string;
   status?: TourStatus;
   images?: TourImageVm[];
+  hotelId?: string;
 }
 
 export interface UpdateTourRequest {
@@ -199,6 +254,13 @@ export interface CreateScheduleRequest {
   priceChild: number;
   totalSeats: number;
   assignedGuideId?: string;
+  pickupName: string;
+  pickupAddress: string;
+  pickupTime: string;
+  dropoffName: string;
+  dropoffAddress: string;
+  dropoffTime: string;
+  customerNote?: string;
 }
 
 export interface CreateDestinationRequest {
@@ -247,6 +309,38 @@ export interface BookingVm {
   paymentDeadline?: string;
   tourTitle?: string;
   departureTime?: string;
+  tripSnapshot?: BookingTripSnapshot | null;
+}
+
+export interface BookingTripSnapshot {
+  tourId: string;
+  tourCode: string;
+  tourTitle: string;
+  tourDescription?: string | null;
+  duration?: string | null;
+  imageUrl?: string | null;
+  itineraries?: ItineraryVm[] | null;
+  hotel?: BookingHotelSnapshot | null;
+  departureTime?: string | null;
+  arrivalTime?: string | null;
+  pickupName?: string | null;
+  pickupAddress?: string | null;
+  pickupTime?: string | null;
+  dropoffName?: string | null;
+  dropoffAddress?: string | null;
+  dropoffTime?: string | null;
+  customerNote?: string | null;
+}
+
+export interface BookingHotelSnapshot {
+  id: string;
+  name: string;
+  address: string;
+  starRating: number;
+  phoneNumber?: string | null;
+  description?: string | null;
+  images?: string[] | null;
+  amenities?: string[] | null;
 }
 
 export interface BookingPassengerVm {
@@ -277,6 +371,36 @@ export interface BookingDetailVm {
   paymentDeadline?: string;
   createdAt: string;
   updatedAt: string;
+  tripSnapshot?: BookingTripSnapshot | null;
+}
+
+export interface LocationShareCreatedVm {
+  token: string;
+  expiresAt: string;
+}
+
+export interface LocationShareStatusVm {
+  active: boolean;
+  expiresAt?: string | null;
+  locationUpdatedAt?: string | null;
+}
+
+export interface SharedTripVm {
+  bookingCode: string;
+  tripSnapshot: BookingTripSnapshot;
+  currentLocation?: {
+    latitude: number;
+    longitude: number;
+    accuracyMeters?: number | null;
+    updatedAt: string;
+  } | null;
+  expiresAt: string;
+}
+
+export interface UpdateLocationRequest {
+  latitude: number;
+  longitude: number;
+  accuracyMeters?: number;
 }
 
 export interface CancelBookingRequest {

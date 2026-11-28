@@ -52,6 +52,7 @@ Hệ thống cung cấp giải pháp toàn diện từ đăng ký/đăng nhập,
 * **Khám phá Tour:** Tìm kiếm, lọc và xem thông tin chi tiết tour du lịch, lịch trình chi tiết theo từng ngày, bảng giá và số chỗ còn trống.
 * **Đặt Tour (Booking):** Đặt giữ chỗ cho tour du lịch với quy trình xử lý trạng thái tự động.
 * **Thanh Toán:** Thanh toán đơn đặt tour an toàn qua hệ thống Payment Service.
+* **Hành trình & vị trí trực tiếp:** Xem snapshot lịch trình, điểm đón/trả và khách sạn theo booking; chủ booking có thể tự nguyện chia sẻ vị trí trong tối đa 24 giờ và thu hồi bất cứ lúc nào.
 * **Trợ Lý AI Tư Vấn:** Chat và nhận gợi ý lịch trình du lịch cá nhân hóa từ AI Assistant.
 
 ### 👑 Quản Trị Viên (Admin) & Hướng Dẫn Viên (Guide)
@@ -59,6 +60,15 @@ Hệ thống cung cấp giải pháp toàn diện từ đăng ký/đăng nhập,
 * **Quản lý Tour:** Tạo mới, cập nhật danh mục tour, quản lý điểm đến và lịch trình chi tiết.
 * **Quản lý Booking:** Theo dõi trạng thái các đơn đặt tour của khách hàng.
 * **Quản lý Tài Khoản:** Quản lý danh sách người dùng và phân quyền hệ thống.
+
+### Travel Companion
+
+* Booking mới lưu snapshot lịch trình tại thời điểm đặt; booking cũ giữ `trip_snapshot` là `NULL` và không bị thay đổi.
+* Chỉ booking `CONFIRMED` có lịch khởi hành sắp tới mới tạo được link. Token ngẫu nhiên chỉ trả về một lần; database chỉ lưu SHA-256 hash.
+* Vị trí chỉ được gửi sau khi người đi tour cấp quyền GPS, chỉ lưu vị trí mới nhất, giới hạn cập nhật tối đa mỗi 10 giây và tự xóa khi link hết hạn/được thu hồi.
+* API chủ booking: `POST/GET/DELETE /api/v1/bookings/{bookingId}/location-share` và `PUT /api/v1/bookings/{bookingId}/location`. API xem công khai dùng `GET /api/v1/bookings/location-share` với header `X-Trip-Share-Token`.
+* Trình duyệt cần HTTPS và người dùng phải cấp quyền định vị. Bản đồ dùng OpenStreetMap; tọa độ được gửi cho nhà cung cấp bản đồ để hiển thị và không cần API key.
+* Public share không trả về hành khách, thông tin liên hệ của khách hoặc dữ liệu thanh toán.
 
 ---
 
@@ -121,7 +131,27 @@ REDIS_PORT=6379
 KAFKA_PORT_INTERNAL=9092
 KAFKA_PORT_EXTERNAL=29092
 KAFKA_UI_PORT=8088
+JWT_SIGNING_SECRET=<unique-random-value-at-least-32-bytes>
+TRUSTED_GATEWAY_SECRET=<different-unique-random-value-at-least-32-bytes>
+JWT_ISSUER=travel-management
+JWT_AUDIENCE=travel-api
+GOOGLE_CLIENT_ID=<Google-Web-Client-ID>
 ```
+
+`JWT_SIGNING_SECRET` and `TRUSTED_GATEWAY_SECRET` must be distinct, randomly generated values and must be shared by the services listed in `docker-compose.yml`. Do not commit the populated `.env` file. For PowerShell, generate the two values with:
+
+```powershell
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$jwtBytes = New-Object byte[] 48
+$gatewayBytes = New-Object byte[] 48
+$rng.GetBytes($jwtBytes)
+$rng.GetBytes($gatewayBytes)
+"JWT_SIGNING_SECRET=$([Convert]::ToBase64String($jwtBytes))"
+"TRUSTED_GATEWAY_SECRET=$([Convert]::ToBase64String($gatewayBytes))"
+$rng.Dispose()
+```
+
+Set `GOOGLE_CLIENT_ID` to the same web client ID used as `NEXT_PUBLIC_GOOGLE_CLIENT_ID` by the frontend to enable verified Google sign-in. Existing local fake access tokens are no longer accepted; sign in again after upgrading.
 
 ---
 

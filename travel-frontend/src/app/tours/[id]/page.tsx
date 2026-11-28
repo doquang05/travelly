@@ -12,7 +12,6 @@ import {
   CheckCircle2,
   XCircle,
   Clock,
-  ShieldCheck,
   Plus,
   Minus,
   Sparkles,
@@ -24,6 +23,7 @@ import {
   Image as ImageIcon,
   Maximize2,
   Utensils,
+  Hotel,
 } from "lucide-react";
 import { tourService } from "@/lib/services/tour-service";
 import { bookingService } from "@/lib/services/booking-service";
@@ -258,12 +258,11 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
         {
           tourScheduleId: selectedSchedule.id,
           passengers,
-        },
-        user?.userId ?? "11111111-1111-1111-1111-111111111111"
+        }
       );
       router.push(`/checkout/${booking.bookingId}`);
-    } catch (err: any) {
-      setErrorMessage(err.message || "Tạo đơn hàng thất bại. Vui lòng thử lại!");
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Tạo đơn hàng thất bại. Vui lòng thử lại!");
     } finally {
       setIsSubmitting(false);
     }
@@ -631,6 +630,46 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
             );
           })()}
 
+          <section className="overflow-hidden rounded-3xl border border-[#e7e0d3] bg-white shadow-sm">
+            <div className="flex items-center gap-2 border-b border-[#f5f0e6] px-6 py-4">
+              <Hotel size={19} className="text-[#E2603F]" />
+              <h2 className="text-lg font-bold text-stone-900">Khách sạn lưu trú</h2>
+            </div>
+            {tour.hotel?.active ? (
+              <div className="grid gap-5 p-6 sm:grid-cols-[220px_1fr]">
+                {tour.hotel.images?.[0] ? (
+                  <img src={tour.hotel.images[0]} alt={tour.hotel.name} className="h-48 w-full rounded-2xl object-cover" />
+                ) : (
+                  <div className="flex h-48 items-center justify-center rounded-2xl bg-[#FBF8F2] text-stone-400">
+                    <Hotel size={32} />
+                  </div>
+                )}
+                <div className="space-y-3">
+                  <div>
+                    <h3 className="text-lg font-extrabold text-stone-900">{tour.hotel.name}</h3>
+                    <p className="mt-1 flex items-center gap-1 text-sm font-semibold text-[#D4A24C]">
+                      <Star size={15} fill="currentColor" /> {tour.hotel.starRating} sao
+                    </p>
+                  </div>
+                  <p className="flex items-start gap-2 text-sm text-stone-600">
+                    <MapPin size={16} className="mt-0.5 shrink-0 text-[#E2603F]" /> {tour.hotel.address}
+                  </p>
+                  {tour.hotel.description && <p className="text-sm leading-6 text-stone-600">{tour.hotel.description}</p>}
+                  {!!tour.hotel.amenities?.length && (
+                    <div className="flex flex-wrap gap-2">
+                      {tour.hotel.amenities.map((amenity) => (
+                        <span key={amenity} className="rounded-full border border-[#e7e0d3] bg-[#FBF8F2] px-3 py-1 text-xs text-stone-600">{amenity}</span>
+                      ))}
+                    </div>
+                  )}
+                  <p className="text-xs text-stone-500">Khách sạn do quản trị viên bố trí; chi phí lưu trú được tính theo giá tour.</p>
+                </div>
+              </div>
+            ) : (
+              <p className="p-6 text-sm text-stone-500">Khách sạn lưu trú chưa được cập nhật cho tour này.</p>
+            )}
+          </section>
+
           {/* Included / Excluded Services */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div className="bg-[#FBF8F2] border border-[#e7e0d3] p-6 rounded-3xl space-y-3">
@@ -709,6 +748,29 @@ export default function TourDetailPage({ params }: { params: Promise<{ id: strin
                 </button>
               ))}
             </div>
+
+            {selectedSchedule && (
+              <section className="space-y-3 rounded-2xl border border-[#e7e0d3] bg-[#FBF8F2] p-4">
+                <h4 className="text-xs font-extrabold uppercase tracking-wide text-stone-800">Thông tin đón và trả</h4>
+                {selectedSchedule.pickupName && selectedSchedule.pickupAddress && selectedSchedule.pickupTime ? (
+                  <div className="text-xs leading-5 text-stone-700">
+                    <p className="font-bold">Điểm đón · {selectedSchedule.pickupTime.slice(0, 5)}</p>
+                    <p>{selectedSchedule.pickupName} — {selectedSchedule.pickupAddress}</p>
+                  </div>
+                ) : (
+                  <p className="text-xs text-stone-500">Thông tin điểm đón chưa được cập nhật.</p>
+                )}
+                {selectedSchedule.dropoffName && selectedSchedule.dropoffAddress && selectedSchedule.dropoffTime ? (
+                  <div className="text-xs leading-5 text-stone-700">
+                    <p className="font-bold">Điểm trả dự kiến · {selectedSchedule.dropoffTime.slice(0, 5)}</p>
+                    <p>{selectedSchedule.dropoffName} — {selectedSchedule.dropoffAddress}</p>
+                  </div>
+                ) : (
+                  <p className="text-xs text-stone-500">Thông tin điểm trả chưa được cập nhật.</p>
+                )}
+                {selectedSchedule.customerNote && <p className="border-t border-[#e7e0d3] pt-2 text-xs text-stone-500">{selectedSchedule.customerNote}</p>}
+              </section>
+            )}
 
             {/* Passenger Count Selector */}
             {selectedSchedule && (
